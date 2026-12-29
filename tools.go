@@ -3,9 +3,9 @@ package ollama
 import (
 	"context"
 	"encoding/json"
-	"github.com/goloop/ai"
-
 	"net/http"
+
+	"github.com/goloop/ai"
 )
 
 // headers returns the headers common to every request. The bearer token is

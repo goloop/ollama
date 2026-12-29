@@ -58,7 +58,7 @@ func (c *Client) Stream(
 				call := ai.ToolUse{
 					ID:    tc.Function.Name,
 					Name:  tc.Function.Name,
-					Input: tc.Function.Arguments,
+					Input: arguments(tc.Function.Arguments),
 				}
 				if !yield(ai.Chunk{ToolCall: &call, Raw: json.RawMessage(line)}, nil) {
 					return

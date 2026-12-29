@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.6] - 2026-12-29
+
+Send the name of the tool with each tool result. Give a call without arguments an empty object.
+
+Track ai v1.3.1.
+
 ## [1.1.5] - 2026-11-26
 
 Keep long responses streaming and check completion data.

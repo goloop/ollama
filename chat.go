@@ -17,6 +17,10 @@ type Message struct {
 	Content   string     `json:"content"`
 	Images    []string   `json:"images,omitempty"`
 	ToolCalls []ToolCall `json:"tool_calls,omitempty"`
+
+	// ToolName names the tool a "tool" message answers, so that the model
+	// can tell the results of several calls apart.
+	ToolName string `json:"tool_name,omitempty"`
 }
 
 // ToolCall is a tool call the model produced.
@@ -198,6 +202,10 @@ func formatMode(f *ai.Format) ai.FormatMode {
 
 func ollamaMessages(req *ai.Request) []Message {
 	var out []Message
+	// The name of the tool behind each call made so far, by call id. This
+	// server identifies a call by its name; a history recorded elsewhere may
+	// carry other ids, and the name is found through the call either way.
+	called := map[string]string{}
 	if req.System != "" {
 		out = append(out, Message{Role: "system", Content: req.System})
 	}
@@ -208,7 +216,7 @@ func ollamaMessages(req *ai.Request) []Message {
 		case ai.RoleTool:
 			for _, p := range m.Parts {
 				if tr, ok := p.(ai.ToolResult); ok {
-					out = append(out, Message{Role: "tool", Content: tr.Content})
+					out = append(out, Message{Role: "tool", Content: tr.Content, ToolName: called[tr.ID]})
 				}
 			}
 		case ai.RoleAssistant:
@@ -219,8 +227,9 @@ func ollamaMessages(req *ai.Request) []Message {
 				case ai.Text:
 					text.WriteString(v.Text)
 				case ai.ToolUse:
+					called[v.ID] = v.Name
 					msg.ToolCalls = append(msg.ToolCalls, ToolCall{
-						Function: ToolCallFunction{Name: v.Name, Arguments: v.Input},
+						Function: ToolCallFunction{Name: v.Name, Arguments: arguments(v.Input)},
 					})
 				}
 			}
@@ -274,8 +283,17 @@ func ollamaToResponse(cr *ChatResponse, raw []byte) *ai.Response {
 		resp.Parts = append(resp.Parts, ai.ToolUse{
 			ID:    tc.Function.Name,
 			Name:  tc.Function.Name,
-			Input: tc.Function.Arguments,
+			Input: arguments(tc.Function.Arguments),
 		})
 	}
 	return resp
+}
+
+// arguments returns the arguments of a call as a JSON object: a call that
+// takes none has an empty object, never an absent value or a null.
+func arguments(raw json.RawMessage) json.RawMessage {
+	if len(raw) == 0 || string(raw) == "null" {
+		return json.RawMessage("{}")
+	}
+	return raw
 }
