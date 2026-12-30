@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Honor `ai.ToolNone`: tools are no longer offered to the model when tool calls
+are forbidden.
+
 ## [1.1.7] - 2026-12-29
 
 Use ai v1.3.3 so a slow error response is closed once and the next attempt can start promptly.

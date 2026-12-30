@@ -140,7 +140,14 @@ func (c *Client) chatRequest(req *ai.Request, stream bool) (*ChatRequest, error)
 		Messages: ollamaMessages(req),
 		Stream:   stream,
 	}
-	for _, t := range req.Tools {
+	// ToolNone forbids tool calls. Ollama's /api/chat has no tool_choice
+	// field to carry that instruction, so the tools are not offered at all:
+	// a model that is offered tools may call one.
+	tools := req.Tools
+	if req.ToolChoice == ai.ToolNone {
+		tools = nil
+	}
+	for _, t := range tools {
 		schema := t.Schema
 		if len(schema) == 0 {
 			schema = json.RawMessage(`{"type":"object"}`)
