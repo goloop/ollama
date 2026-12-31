@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-31
+
+Give repeated calls of one function in a reply distinct IDs (name, name-2). Refuse an image given only by URL with ErrImageURL: the server never received it. Check that Embed returns one vector per input.
+
+Use ai v1.3.4, which ignores a trailing slash in WithBaseURL.
+
 ## [1.1.7] - 2026-12-29
 
 Use ai v1.3.3 so a slow error response is closed once and the next attempt can start promptly.

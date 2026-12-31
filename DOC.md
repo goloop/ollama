@@ -127,11 +127,12 @@ resp, err := c.ChatCompletion(ctx, &ollama.ChatRequest{
 
 Tool use and images use the shared `ai` types: `ai.Tool`, `ai.Image`,
 `ai.ToolResult`. Ollama identifies a call by the name of its function rather than
-by an ID, so a returned `ai.ToolUse` carries the function name as its `ID`, and
+by an ID, so a returned `ai.ToolUse` carries the function name as its `ID` (a
+second call of the same function in one reply gets `name-2`), and
 each tool result is sent with the name of the tool it answers (`tool_name`).
 A call without arguments carries an empty object.
-Inline image bytes are sent base64-encoded (URL images are not fetched by the
-server).
+Inline image bytes are sent base64-encoded. The server does not fetch images, so
+an image given only by URL is refused with `ErrImageURL`.
 
 ## Embeddings
 

@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/goloop/ai"
@@ -132,6 +133,9 @@ func (c *Client) chatRequest(req *ai.Request, stream bool) (*ChatRequest, error)
 		return nil, err
 	}
 	if err := checkHosted(req); err != nil {
+		return nil, err
+	}
+	if err := checkImages(req); err != nil {
 		return nil, err
 	}
 
@@ -274,19 +278,49 @@ func ollamaToResponse(cr *ChatResponse, raw []byte) *ai.Response {
 			InputTokens:  cr.PromptEvalCount,
 			OutputTokens: cr.EvalCount,
 		},
-		Raw: append(json.RawMessage(nil), raw...),
+		Raw: raw,
 	}
 	if cr.Message.Content != "" {
 		resp.Parts = append(resp.Parts, ai.Text{Text: cr.Message.Content})
 	}
+	ids := callIDs{}
 	for _, tc := range cr.Message.ToolCalls {
 		resp.Parts = append(resp.Parts, ai.ToolUse{
-			ID:    tc.Function.Name,
+			ID:    ids.next(tc.Function.Name),
 			Name:  tc.Function.Name,
 			Input: arguments(tc.Function.Arguments),
 		})
 	}
 	return resp
+}
+
+// callIDs hands out the IDs of one reply's tool calls. The server names a call
+// only by its function, so the first call of a function takes that name and
+// each further one gets a number: two results under one ID could not be told
+// apart.
+type callIDs map[string]bool
+
+func (ids callIDs) next(name string) string {
+	id := name
+	for n := 2; ids[id]; n++ {
+		id = name + "-" + strconv.Itoa(n)
+	}
+	ids[id] = true
+	return id
+}
+
+// checkImages refuses an image given only by URL. The server takes image bytes
+// and fetches nothing, and a model asked about an image it never received
+// answers all the same.
+func checkImages(req *ai.Request) error {
+	for _, m := range req.Messages {
+		for _, p := range m.Parts {
+			if img, ok := p.(ai.Image); ok && len(img.Data) == 0 {
+				return ErrImageURL
+			}
+		}
+	}
+	return nil
 }
 
 // arguments returns the arguments of a call as a JSON object: a call that

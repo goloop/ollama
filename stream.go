@@ -33,6 +33,7 @@ func (c *Client) Stream(
 
 		var usage ai.Usage
 		var done bool
+		ids := callIDs{}
 		for line, err := range jsonLines(resp.Body) {
 			if err != nil {
 				yield(ai.Chunk{}, err)
@@ -56,7 +57,7 @@ func (c *Client) Stream(
 			}
 			for _, tc := range chunk.Message.ToolCalls {
 				call := ai.ToolUse{
-					ID:    tc.Function.Name,
+					ID:    ids.next(tc.Function.Name),
 					Name:  tc.Function.Name,
 					Input: arguments(tc.Function.Arguments),
 				}

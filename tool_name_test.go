@@ -3,6 +3,7 @@ package ollama
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"testing"
@@ -56,5 +57,36 @@ func TestToolResultsNameTheirTool(t *testing.T) {
 	calls := resp.ToolCalls()
 	if len(calls) != 1 || string(calls[0].Input) != "{}" {
 		t.Fatalf("calls: %+v", calls)
+	}
+}
+
+// Two calls of one function in a reply need IDs of their own, and both results
+// still go back under the function's name.
+func TestRepeatedCallsHaveDistinctIDs(t *testing.T) {
+	call := ToolCall{Function: ToolCallFunction{Name: "weather"}}
+	resp := ollamaToResponse(&ChatResponse{
+		Message: Message{ToolCalls: []ToolCall{call, call}},
+	}, nil)
+	calls := resp.ToolCalls()
+	if len(calls) != 2 || calls[0].ID != "weather" || calls[1].ID != "weather-2" {
+		t.Fatalf("calls = %+v", calls)
+	}
+	msgs := ollamaMessages(&ai.Request{Messages: []ai.Message{
+		{Role: ai.RoleAssistant, Parts: resp.Parts},
+		{Role: ai.RoleTool, Parts: []ai.Part{ai.ToolResult{ID: "weather-2", Content: "rain"}}},
+	}})
+	if got := msgs[len(msgs)-1].ToolName; got != "weather" {
+		t.Errorf("ToolName = %q", got)
+	}
+}
+
+// An image the server would never see is refused, not left out.
+func TestImageByURLIsRefused(t *testing.T) {
+	_, err := New("").Generate(context.Background(), &ai.Request{Model: "m",
+		Messages: []ai.Message{{Role: ai.RoleUser, Parts: []ai.Part{
+			ai.Text{Text: "what is this?"}, ai.Image{URL: "https://example.org/a.png"},
+		}}}})
+	if !errors.Is(err, ErrImageURL) {
+		t.Errorf("err = %v, want ErrImageURL", err)
 	}
 }
